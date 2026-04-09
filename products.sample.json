@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Articulated Dragon Fidget",
+    "vendor": "YourShopName",
+    "product_type": "Toys & Games",
+    "sku_prefix": "DRAGON-FIDGET",
+    "filament": "PLA",
+    "print_time_hours": 6,
+    "weight_grams": 85,
+    "dimensions_mm": "180 x 60 x 25",
+    "colors_available": ["Black", "Red", "Galaxy", "Glow-in-the-Dark"],
+    "inventory_per_color": 10,
+    "notes": "Print-in-place, no supports. Highly flexible. Popular gift item. Designed by us — not a remix.",
+    "target_price_usd": 18
+  },
+  {
+    "name": "Hexagonal Desk Organizer",
+    "vendor": "YourShopName",
+    "product_type": "Home & Office",
+    "sku_prefix": "HEX-ORG",
+    "filament": "PETG",
+    "print_time_hours": 9,
+    "weight_grams": 220,
+    "dimensions_mm": "200 x 200 x 80",
+    "colors_available": ["Matte Black", "White", "Forest Green"],
+    "inventory_per_color": 5,
+    "notes": "Modular, stackable. Holds pens, sticky notes, phone. Aesthetic minimalist.",
+    "target_price_usd": 32
+  }
+]
