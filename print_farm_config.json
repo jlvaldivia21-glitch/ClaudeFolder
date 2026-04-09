@@ -1,0 +1,169 @@
+{
+  "farm_name": "VoidForge Manufacturing",
+  "currency": "USD",
+
+  "printers": [
+    {
+      "id": "920",
+      "name": "Bambu X1C #1",
+      "model": "Bambu Lab X1 Carbon",
+      "build_volume_mm": [256, 256, 256],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "2x AMS installed, 8-color capable"
+    },
+    {
+      "id": "3DP-00M-832",
+      "name": "Bambu X1C #2",
+      "model": "Bambu Lab X1 Carbon",
+      "build_volume_mm": [256, 256, 256],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "2x AMS installed, 8-color capable"
+    },
+    {
+      "id": "3DP-00M-109",
+      "name": "Bambu X1C #3",
+      "model": "Bambu Lab X1 Carbon",
+      "build_volume_mm": [256, 256, 256],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "1x AMS installed, 4-color capable"
+    },
+    {
+      "id": "3DP-00M-111",
+      "name": "Bambu X1C #4",
+      "model": "Bambu Lab X1 Carbon",
+      "build_volume_mm": [256, 256, 256],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "1x AMS installed, 4-color capable"
+    },
+    {
+      "id": "3DP-00M-164",
+      "name": "Bambu X1C #5",
+      "model": "Bambu Lab X1 Carbon",
+      "build_volume_mm": [256, 256, 256],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "1x AMS installed, 4-color capable"
+    },
+    {
+      "id": "3DP-00M-495",
+      "name": "Bambu X1C #6",
+      "model": "Bambu Lab X1 Carbon",
+      "build_volume_mm": [256, 256, 256],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "1x AMS installed, 4-color capable"
+    },
+    {
+      "id": "3DP-093-920",
+      "name": "Bambu H2S #1",
+      "model": "Bambu Lab H2S",
+      "build_volume_mm": [340, 320, 340],
+      "nozzle_diameter_mm": 0.4,
+      "compatible_filaments": ["PLA", "PETG", "ABS", "TPU", "ASA"],
+      "avg_print_speed_mm_s": 150,
+      "status": "available",
+      "notes": "1x AMS installed, 4-color capable"
+    }
+  ],
+
+  "filaments": [
+    {
+      "type": "PLA",
+      "brand": "Bambu Lab",
+      "colors_in_stock": ["Black", "White", "Blue", "Silver", "Grey", "Pink", "Red", "Green", "Purple", "Lime Green"],
+      "cost_per_kg_usd": 16.00,
+      "spool_weight_kg": 2.0,
+      "spools_on_hand": 20
+    },
+    {
+      "type": "PETG",
+      "brand": "Bambu Lab",
+      "colors_in_stock": ["White", "Red", "Black"],
+      "cost_per_kg_usd": 20.00,
+      "spool_weight_kg": 1.0,
+      "spools_on_hand": 6
+    },
+    {
+      "type": "ABS",
+      "brand": "_NOT_STOCKED",
+      "colors_in_stock": [],
+      "cost_per_kg_usd": 18.00,
+      "spool_weight_kg": 1.0,
+      "spools_on_hand": 0,
+      "_note": "Not currently stocked — update when you add ABS to inventory"
+    },
+    {
+      "type": "TPU",
+      "brand": "Bambu Lab",
+      "colors_in_stock": ["Red", "Black", "White", "Green"],
+      "cost_per_kg_usd": 28.00,
+      "spool_weight_kg": 1.0,
+      "spools_on_hand": 8
+    }
+  ],
+
+  "pricing": {
+    "electricity_cost_per_kwh_usd": 0.14,
+    "avg_printer_wattage": 150,
+    "labor_rate_per_hour_usd": 10.00,
+    "setup_time_minutes_per_job": 15,
+    "post_processing_minutes_per_piece": 5,
+    "machine_depreciation_per_hour_usd": 0.35,
+    "default_margin_percent": 40,
+    "rush_fee_multiplier": 1.5,
+    "rush_threshold_days": 3,
+    "bulk_discount_tiers": [
+      { "min_qty": 50, "discount_percent": 5 },
+      { "min_qty": 100, "discount_percent": 10 },
+      { "min_qty": 250, "discount_percent": 15 },
+      { "min_qty": 500, "discount_percent": 20 }
+    ]
+  },
+
+  "production_run_defaults": {
+    "max_daily_print_hours": 20,
+    "parallel_printers_available": 7,
+    "failure_rate_percent": 5,
+    "bed_swap_time_minutes": 5,
+    "quality_check_seconds_per_piece": 30
+  },
+
+  "post_processing_options": [
+    {
+      "name": "sanding",
+      "added_minutes_per_piece": 10,
+      "added_cost_per_piece_usd": 0.00
+    },
+    {
+      "name": "painting",
+      "added_minutes_per_piece": 20,
+      "added_cost_per_piece_usd": 0.00
+    },
+    {
+      "name": "vapor_smoothing",
+      "added_minutes_per_piece": 5,
+      "added_cost_per_piece_usd": 0.00
+    },
+    {
+      "name": "assembly",
+      "added_minutes_per_piece": 0,
+      "added_cost_per_piece_usd": 0.00
+    }
+  ]
+}
