@@ -19,15 +19,29 @@ Outputs:
 
 import argparse
 import json
-import re
 from pathlib import Path
 
-from anthropic import Anthropic
+from managed_agents import (
+    PRODUCTS_FILE,
+    StreamOptions,
+    extract_block,
+    load_products,
+    run_managed_session,
+)
 
-PRODUCTS_FILE = Path("products.json")
-SAMPLE_FILE = Path("products.sample.json")
 LISTINGS_OUT = Path("shopify_products.csv")
 RESEARCH_OUT = Path("market_research.md")
+
+# Source lines stay under the ruff limit. Joined, this is still the one Shopify
+# CSV header the prompt tells the agent to use.
+SHOPIFY_CSV_COLUMNS = (
+    "Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,"
+    "Option1 Name,Option1 Value,Variant SKU,Variant Grams,"
+    "Variant Inventory Tracker,Variant Inventory Qty,"
+    "Variant Inventory Policy,Variant Fulfillment Service,Variant Price,"
+    "Variant Requires Shipping,Variant Taxable,SEO Title,SEO Description,"
+    "Status"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -58,7 +72,7 @@ WORKFLOW:
 3. Build the CSV at /tmp/shopify_products.csv with EXACTLY these columns
    (Shopify's official import format — order matters):
 
-Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Fulfillment Service,Variant Price,Variant Requires Shipping,Variant Taxable,SEO Title,SEO Description,Status
+@@SHOPIFY_CSV_COLUMNS@@
 
 VARIANT ROWS:
 - The FIRST row for a product fills in ALL columns.
@@ -79,7 +93,9 @@ VARIANT ROWS:
 4. After writing the CSV, run `cat /tmp/shopify_products.csv` so the full
    content appears in your final message wrapped in a fenced ```csv block.
 
-Be efficient. Make reasonable defaults, don't ask questions."""
+Be efficient. Make reasonable defaults, don't ask questions.""".replace(
+    "@@SHOPIFY_CSV_COLUMNS@@", SHOPIFY_CSV_COLUMNS
+)
 
 
 RESEARCH_PROMPT = """You are a market research analyst for a 3D printing shop
@@ -116,22 +132,6 @@ For each product the user provides, do the following:
    message wrapped in a fenced ```markdown block.
 
 Be concrete. Quote competitor titles verbatim. No fluff."""
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def load_products() -> list[dict]:
-    if not PRODUCTS_FILE.exists():
-        print(f"No {PRODUCTS_FILE} found — copying {SAMPLE_FILE} as a starting point.")
-        PRODUCTS_FILE.write_text(SAMPLE_FILE.read_text())
-    return json.loads(PRODUCTS_FILE.read_text())
-
-
-def extract_block(text: str, lang: str) -> str | None:
-    match = re.search(rf"```{lang}\s*\n(.*?)```", text, re.DOTALL)
-    return match.group(1).strip() if match else None
 
 
 # ---------------------------------------------------------------------------
@@ -173,78 +173,20 @@ def main() -> None:
             f"```json\n{json.dumps(products, indent=2)}\n```"
         )
 
-    client = Anthropic()
-
-    agent = client.beta.agents.create(
-        name=agent_name,
-        model="claude-sonnet-4-6",
+    output_text = run_managed_session(
+        agent_name=agent_name,
         system=system_prompt,
-        tools=[{"type": "agent_toolset_20260401"}],
+        environment_name=env_name,
+        session_title=session_title,
+        user_prompt=user_prompt,
+        options=StreamOptions(
+            tolerate_missing_attrs=True,
+            show_tool_results=True,
+            show_unknown_events=True,
+            diagnose_empty=True,
+        ),
     )
-    print(f"Agent:       {agent.id}")
-
-    environment = client.beta.environments.create(
-        name=env_name,
-        config={"type": "cloud", "networking": {"type": "unrestricted"}},
-    )
-    print(f"Environment: {environment.id}")
-
-    session = client.beta.sessions.create(
-        agent=agent.id,
-        environment_id=environment.id,
-        title=session_title,
-    )
-    print(f"Session:     {session.id}\n")
-
-    full_text: list[str] = []
-    event_log: list[str] = []
-
-    with client.beta.sessions.events.stream(session.id) as stream:
-        client.beta.sessions.events.send(
-            session.id,
-            events=[
-                {
-                    "type": "user.message",
-                    "content": [{"type": "text", "text": user_prompt}],
-                }
-            ],
-        )
-
-        for event in stream:
-            event_log.append(event.type)
-            match event.type:
-                case "agent.message":
-                    for block in getattr(event, "content", []) or []:
-                        if getattr(block, "type", None) == "text":
-                            print(block.text, end="", flush=True)
-                            full_text.append(block.text)
-                case "agent.tool_use":
-                    print(f"\n[tool: {getattr(event, 'name', '?')}]", flush=True)
-                case "agent.tool_result":
-                    preview = str(getattr(event, "content", ""))[:120]
-                    print(f"\n[tool_result: {preview}]", flush=True)
-                case "session.status_idle":
-                    print("\n\nAgent finished.")
-                    break
-                case _:
-                    # Unknown event type — show it so we can debug
-                    print(f"\n[event: {event.type}]", flush=True)
-
-    output_text = "".join(full_text)
-
-    # If nothing streamed, dump diagnostics + fetch full history from the API
     if not output_text.strip():
-        print("\n--- DIAGNOSTIC: no agent text was streamed ---")
-        print(f"Event types seen during stream: {event_log}")
-        try:
-            history = client.beta.sessions.events.list(session.id)
-            print("\n--- Full session event history (from API) ---")
-            for ev in history:
-                etype = getattr(ev, "type", "?")
-                payload = str(getattr(ev, "content", ev))[:300]
-                print(f"  {etype}: {payload}")
-        except Exception as exc:
-            print(f"Could not fetch event history: {exc}")
         return
 
     if args.mode == "listings":
@@ -255,7 +197,7 @@ def main() -> None:
             print(f"\nSaved {LISTINGS_OUT} ({rows} variant rows).")
             print("Import via Shopify Admin → Products → Import → upload this CSV.")
         else:
-            print(f"\nNo ```csv block found. Check the streamed output above.")
+            print("\nNo ```csv block found. Check the streamed output above.")
     else:
         body = extract_block(output_text, "markdown") or extract_block(output_text, "md")
         if body:
