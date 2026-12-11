@@ -16,13 +16,10 @@ Output: listings.csv in the current directory.
 """
 
 import json
-import re
 from pathlib import Path
 
-from anthropic import Anthropic
+from managed_agents import PRODUCTS_FILE, extract_block, load_products, run_managed_session
 
-PRODUCTS_FILE = Path("products.json")
-SAMPLE_FILE = Path("products.sample.json")
 OUTPUT_FILE = Path("listings.csv")
 
 SYSTEM_PROMPT = """You are an Etsy listing specialist for a 3D printing shop.
@@ -54,46 +51,9 @@ WORKFLOW:
 Be efficient. Don't ask clarifying questions — make reasonable choices."""
 
 
-def load_products() -> list[dict]:
-    if not PRODUCTS_FILE.exists():
-        print(f"No {PRODUCTS_FILE} found — copying {SAMPLE_FILE} as a starting point.")
-        PRODUCTS_FILE.write_text(SAMPLE_FILE.read_text())
-    return json.loads(PRODUCTS_FILE.read_text())
-
-
-def extract_csv(text: str) -> str | None:
-    """Pull the first ```csv ... ``` block out of the streamed text."""
-    match = re.search(r"```csv\s*\n(.*?)```", text, re.DOTALL)
-    return match.group(1).strip() if match else None
-
-
 def main() -> None:
     products = load_products()
     print(f"Loaded {len(products)} products from {PRODUCTS_FILE}\n")
-
-    client = Anthropic()
-
-    # Agent — full toolset gives us bash + file ops + web search.
-    agent = client.beta.agents.create(
-        name="Etsy Listing Generator",
-        model="claude-sonnet-4-6",
-        system=SYSTEM_PROMPT,
-        tools=[{"type": "agent_toolset_20260401"}],
-    )
-    print(f"Agent:       {agent.id}")
-
-    environment = client.beta.environments.create(
-        name="etsy-listing-env",
-        config={"type": "cloud", "networking": {"type": "unrestricted"}},
-    )
-    print(f"Environment: {environment.id}")
-
-    session = client.beta.sessions.create(
-        agent=agent.id,
-        environment_id=environment.id,
-        title="Etsy listing batch",
-    )
-    print(f"Session:     {session.id}\n")
 
     user_prompt = (
         "Generate Etsy listings for the following products. "
@@ -101,33 +61,16 @@ def main() -> None:
         f"```json\n{json.dumps(products, indent=2)}\n```"
     )
 
-    full_text: list[str] = []
+    # Full toolset gives the agent bash, file ops, and web search.
+    output_text = run_managed_session(
+        agent_name="Etsy Listing Generator",
+        system=SYSTEM_PROMPT,
+        environment_name="etsy-listing-env",
+        session_title="Etsy listing batch",
+        user_prompt=user_prompt,
+    )
 
-    with client.beta.sessions.events.stream(session.id) as stream:
-        client.beta.sessions.events.send(
-            session.id,
-            events=[
-                {
-                    "type": "user.message",
-                    "content": [{"type": "text", "text": user_prompt}],
-                }
-            ],
-        )
-
-        for event in stream:
-            match event.type:
-                case "agent.message":
-                    for block in event.content:
-                        if getattr(block, "type", None) == "text":
-                            print(block.text, end="", flush=True)
-                            full_text.append(block.text)
-                case "agent.tool_use":
-                    print(f"\n[tool: {event.name}]", flush=True)
-                case "session.status_idle":
-                    print("\n\nAgent finished.")
-                    break
-
-    csv_body = extract_csv("".join(full_text))
+    csv_body = extract_block(output_text, "csv")
     if csv_body:
         OUTPUT_FILE.write_text(csv_body, encoding="utf-8")
         print(f"\nSaved {OUTPUT_FILE} ({len(csv_body.splitlines()) - 1} listings).")

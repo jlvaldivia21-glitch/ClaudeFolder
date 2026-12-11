@@ -15,75 +15,36 @@ This script:
   4. Opens the SSE event stream, sends a user message, and prints
      agent output / tool calls until the session goes idle.
 
-All Managed Agents endpoints are beta; the SDK sets the
-`managed-agents-2026-04-01` beta header automatically.
+All Managed Agents endpoints are beta. The model, beta header, and toolset
+live in managed_agents.MANAGED_AGENTS. The SDK sends that beta header
+automatically.
 """
 
-from anthropic import Anthropic
+from managed_agents import StreamOptions, run_managed_session
 
 
 def main() -> None:
-    client = Anthropic()
-
-    # 1. Agent — create once, reuse agent.id across sessions.
-    agent = client.beta.agents.create(
-        name="Coding Assistant",
-        model="claude-sonnet-4-6",
-        system=(
-            "You are a helpful coding assistant. "
-            "Write clean, well-documented code."
-        ),
-        tools=[{"type": "agent_toolset_20260401"}],  # bash, files, web, etc.
-    )
-    print(f"Agent:       {agent.id} (v{agent.version})")
-
-    # 2. Environment — container template.
-    environment = client.beta.environments.create(
-        name="quickstart-env",
-        config={
-            "type": "cloud",
-            "networking": {"type": "unrestricted"},
-        },
-    )
-    print(f"Environment: {environment.id}")
-
-    # 3. Session — a running agent instance.
-    session = client.beta.sessions.create(
-        agent=agent.id,
-        environment_id=environment.id,
-        title="Quickstart session",
-    )
-    print(f"Session:     {session.id}\n")
-
-    # 4. Stream events. Open the stream first, then send the user message —
-    #    the API buffers events until a stream attaches.
+    # Create an agent, an environment, and a session, then stream events until
+    # idle. The stream opens before the user message is sent.
     user_prompt = (
         "Create a Python script that generates the first 20 Fibonacci "
         "numbers and saves them to fibonacci.txt, then verify the file."
     )
-
-    with client.beta.sessions.events.stream(session.id) as stream:
-        client.beta.sessions.events.send(
-            session.id,
-            events=[
-                {
-                    "type": "user.message",
-                    "content": [{"type": "text", "text": user_prompt}],
-                }
-            ],
-        )
-
-        for event in stream:
-            match event.type:
-                case "agent.message":
-                    for block in event.content:
-                        if getattr(block, "type", None) == "text":
-                            print(block.text, end="", flush=True)
-                case "agent.tool_use":
-                    print(f"\n[tool: {event.name}]")
-                case "session.status_idle":
-                    print("\n\nAgent finished.")
-                    break
+    run_managed_session(
+        agent_name="Coding Assistant",
+        system=(
+            "You are a helpful coding assistant. "
+            "Write clean, well-documented code."
+        ),
+        environment_name="quickstart-env",
+        session_title="Quickstart session",
+        user_prompt=user_prompt,
+        options=StreamOptions(
+            collect_text=False,
+            flush_tool_use=False,
+            include_agent_version=True,
+        ),
+    )
 
 
 if __name__ == "__main__":
